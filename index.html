@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RentLedger — Finance Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & ROOT ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --p1:#6C3BFF;--p2:#8E5BFF;--p3:#A97BFF;--p4:#EDE8FF;
+  --bg:#F5F3FF;--card:#FFFFFF;--card2:#FAFAFA;
+  --text:#16103A;--sub:#6B6486;--hint:#A09ABB;
+  --green:#00B96A;--green-bg:#E6F9F0;--green-dim:#C3F0DA;
+  --red:#F03D3D;--red-bg:#FFF0F0;--red-dim:#FFD5D5;
+  --border:rgba(108,59,255,.12);
+  --shadow-sm:0 2px 8px rgba(108,59,255,.08);
+  --shadow-md:0 4px 20px rgba(108,59,255,.13);
+  --shadow-lg:0 8px 32px rgba(108,59,255,.22);
+  --r:18px;--rm:14px;--rs:10px;
+  --font:'Plus Jakarta Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+html,body{height:100%;background:#E8E4F8;font-family:var(--font);}
+
+/* ─── APP SHELL ────────────────────────────────── */
+.shell{
+  width:100%;max-width:420px;height:100dvh;max-height:900px;
+  margin:0 auto;background:var(--bg);
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+  box-shadow:0 0 60px rgba(108,59,255,.25);
+}
+@media(max-width:440px){
+  .shell{max-height:100dvh;box-shadow:none;}
+  body{background:var(--bg);}
+}
+
+/* ─── SCREENS ──────────────────────────────────── */
+.screen{
+  display:none;flex-direction:column;flex:1;
+  overflow:hidden;animation:screenIn .25s cubic-bezier(.4,0,.2,1);
+}
+.screen.active{display:flex;}
+@keyframes screenIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes screenBack{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+.screen.back{animation:screenBack .25s cubic-bezier(.4,0,.2,1);}
+
+/* ─── TOP BAR ──────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 10px;background:var(--bg);flex-shrink:0;
+  position:relative;z-index:2;
+}
+.tb-left,.tb-right{display:flex;align-items:center;gap:8px;}
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;background:var(--card);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:var(--shadow-sm);font-size:15px;
+  transition:transform .12s,box-shadow .12s;user-select:none;
+}
+.icon-btn:active{transform:scale(.93);box-shadow:none;}
+.tb-title{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.3px;}
+.back-icon{font-size:18px;}
+
+/* ─── SCROLL WRAPPER ───────────────────────────── */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ─── GRADIENT HERO CARD ───────────────────────── */
+.hero{
+  background:linear-gradient(140deg,#5A2EE8 0%,#7C4FFF 50%,#9B6DFF 100%);
+  border-radius:var(--r);margin:2px 16px 16px;padding:20px;color:#fff;
+  box-shadow:0 10px 40px rgba(108,59,255,.38);position:relative;overflow:hidden;flex-shrink:0;
+}
+.hero::before{
+  content:'';position:absolute;top:-30px;right:-30px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.08);
+}
+.hero::after{
+  content:'';position:absolute;bottom:-20px;left:30%;
+  width:80px;height:80px;border-radius:50%;
+  background:rgba(255,255,255,.06);
+}
+.hero-label{font-size:11px;font-weight:600;letter-spacing:.8px;opacity:.75;text-transform:uppercase;margin-bottom:14px;}
+.hero-stats{display:flex;gap:0;margin-bottom:16px;}
+.hero-stat{flex:1;padding:10px 12px;background:rgba(255,255,255,.1);border-radius:var(--rs);}
+.hero-stat+.hero-stat{margin-left:8px;}
+.hs-lbl{font-size:10px;opacity:.7;font-weight:500;margin-bottom:4px;letter-spacing:.3px;}
+.hs-val{font-size:14px;font-weight:700;}
+.hs-val.gin{color:#6EF5AA;}
+.hs-val.gout{color:#FF9090;}
+.hero-footer{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(255,255,255,.15);padding-top:14px;}
+.hf-label{font-size:12px;opacity:.75;margin-bottom:4px;}
+.hf-badge{background:rgba(255,255,255,.15);border-radius:50px;padding:4px 10px;font-size:11px;font-weight:600;margin-top:6px;display:inline-block;}
+.hf-amt{font-size:30px;font-weight:800;letter-spacing:-1.5px;}
+.hf-sub{font-size:11px;opacity:.6;margin-top:2px;}
+
+/* ─── SECTION HEADER ───────────────────────────── */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 10px;}
+.sec-title{font-size:12px;font-weight:700;color:var(--hint);letter-spacing:.6px;text-transform:uppercase;}
+.sec-link{font-size:12px;font-weight:600;color:var(--p1);cursor:pointer;}
+
+/* ─── HORIZONTAL ACCOUNT CARDS ─────────────────── */
+.h-scroll{display:flex;gap:10px;padding:0 18px 16px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.h-scroll::-webkit-scrollbar{display:none;}
+.acc-card{
+  background:var(--card);border-radius:var(--rm);padding:14px 16px;
+  min-width:108px;flex-shrink:0;box-shadow:var(--shadow-sm);
+  border:1.5px solid transparent;cursor:pointer;
+  transition:border-color .15s,transform .12s,box-shadow .15s;
+}
+.acc-card:active{transform:scale(.96);}
+.acc-card.active{border-color:var(--p1);box-shadow:0 4px 16px rgba(108,59,255,.2);}
+.acc-icon{font-size:22px;margin-bottom:8px;display:block;}
+.acc-name{font-size:11px;color:var(--sub);font-weight:600;margin-bottom:3px;}
+.acc-bal{font-size:15px;font-weight:800;color:var(--text);}
+.acc-add{border:1.5px dashed rgba(108,59,255,.3);background:var(--p4);}
+.acc-add .acc-name{color:var(--p1);}
+.acc-add .acc-bal{color:var(--p1);font-size:13px;}
+
+/* ─── PILL ACTIONS ──────────────────────────────── */
+.pill-row{display:flex;gap:8px;padding:0 18px 18px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.pill-row::-webkit-scrollbar{display:none;}
+.pill{
+  background:var(--card);border:1.5px solid var(--p1);border-radius:50px;
+  padding:9px 16px;font-size:13px;font-weight:700;color:var(--p1);
+  white-space:nowrap;cursor:pointer;box-shadow:var(--shadow-sm);
+  transition:all .15s;user-select:none;flex-shrink:0;
+}
+.pill:active,.pill.solid{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(108,59,255,.3);}
+
+/* ─── TRANSACTION CARDS ─────────────────────────── */
+.date-group{padding:0 16px;margin-bottom:4px;}
+.date-tag{
+  font-size:11px;font-weight:700;color:var(--sub);
+  letter-spacing:.5px;margin-bottom:8px;padding:0 2px;
+  display:flex;align-items:center;gap:6px;
+  text-transform:uppercase;
+}
+.date-tag::after{content:'';flex:1;height:1px;background:var(--border);}
+.tx{
+  background:var(--card);border-radius:var(--rm);padding:13px 14px;
+  display:flex;align-items:center;gap:12px;margin-bottom:8px;
+  box-shadow:var(--shadow-sm);cursor:pointer;
+  transition:transform .12s,box-shadow .12s;
+  border:1px solid transparent;
+}
+.tx:active{transform:scale(.98);box-shadow:none;}
+.tx-ico{
+  width:42px;height:42px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;
+}
+.ico-in{background:var(--green-bg);}
+.ico-out{background:var(--red-bg);}
+.ico-inv{background:var(--p4);}
+.tx-body{flex:1;min-width:0;}
+.tx-title{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-sub{font-size:12px;color:var(--sub);margin-top:2px;}
+.tx-right{text-align:right;flex-shrink:0;}
+.tx-amt{font-size:15px;font-weight:800;}
+.tx-amt.in{color:var(--green);}
+.tx-amt.out{color:var(--red);}
+.tx-time{font-size:11px;color:var(--hint);margin-top:3px;}
+
+/* ─── BOTTOM NAV ────────────────────────────────── */
+.bottom-nav{
+  background:var(--card);display:flex;justify-content:space-around;
+  padding:10px 0 14px;border-top:1px solid var(--border);
+  flex-shrink:0;position:relative;z-index:10;
+}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;padding:4px 12px;border-radius:var(--rs);
+  transition:opacity .15s;user-select:none;
+}
+.nav-ico{font-size:20px;line-height:1;}
+.nav-lbl{font-size:10px;font-weight:700;color:var(--hint);letter-spacing:.3px;}
+.nav-item.active .nav-lbl{color:var(--p1);}
+.nav-center{
+  width:52px;height:52px;border-radius:50%;margin-top:-20px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(108,59,255,.4);cursor:pointer;
+  font-size:24px;color:#fff;border:3px solid var(--bg);
+  transition:transform .15s;
+}
+.nav-center:active{transform:scale(.92);}
+
+/* ─── DAY DETAIL GRID ───────────────────────────── */
+.day-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 16px;}
+.day-stat{background:var(--card);border-radius:var(--rm);padding:14px;box-shadow:var(--shadow-sm);}
+.day-stat.full{grid-column:1/-1;background:linear-gradient(135deg,rgba(108,59,255,.08),rgba(142,91,255,.05));}
+.ds-lbl{font-size:11px;color:var(--sub);font-weight:600;margin-bottom:5px;letter-spacing:.3px;}
+.ds-val{font-size:18px;font-weight:800;color:var(--text);}
+.ds-val.in{color:var(--green);}
+.ds-val.out{color:var(--red);}
+.ds-val.close{font-size:24px;color:var(--p1);}
+
+/* ─── STICKY CLOSE BAR ──────────────────────────── */
+.close-bar{
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  padding:14px 20px;display:flex;justify-content:space-between;align-items:center;
+  flex-shrink:0;
+}
+.cb-label{font-size:12px;color:rgba(255,255,255,.75);font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
+.cb-val{font-size:22px;font-weight:800;color:#fff;letter-spacing:-1px;}
+.cb-btn{
+  background:rgba(255,255,255,.18);border-radius:50px;
+  padding:9px 18px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;
+  transition:background .15s;
+}
+.cb-btn:active{background:rgba(255,255,255,.3);}
+
+/* ─── CAPITAL SCREEN ────────────────────────────── */
+.cap-hero{
+  background:linear-gradient(140deg,#4A25D0 0%,#7C4FFF 60%,#A06BFF 100%);
+  border-radius:var(--r);margin:2px 16px 16px;padding:20px;color:#fff;
+  box-shadow:0 10px 40px rgba(108,59,255,.38);position:relative;overflow:hidden;
+}
+.cap-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07);}
+.cap-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.cap-stat{background:rgba(255,255,255,.12);border-radius:var(--rs);padding:12px;}
+.cs-l{font-size:10px;opacity:.7;font-weight:600;letter-spacing:.3px;margin-bottom:4px;}
+.cs-v{font-size:17px;font-weight:800;}
+.cs-v.wd{color:#FF9090;}
+.cap-net{border-top:1px solid rgba(255,255,255,.15);padding-top:14px;display:flex;justify-content:space-between;align-items:flex-end;}
+.cn-lbl{font-size:12px;opacity:.75;}
+.cn-badge{background:rgba(255,255,255,.15);border-radius:50px;padding:4px 12px;font-size:11px;font-weight:600;margin-top:6px;display:inline-block;}
+.cn-val{font-size:28px;font-weight:800;letter-spacing:-1px;}
+
+/* ─── ACCOUNTS SCREEN ───────────────────────────── */
+.total-strip{
+  background:linear-gradient(135deg,rgba(108,59,255,.07),rgba(142,91,255,.05));
+  margin:0 16px 16px;border-radius:var(--rm);padding:16px;
+  display:flex;justify-content:space-between;align-items:center;
+  border:1px solid var(--border);
+}
+.ts-l{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px;}
+.ts-v{font-size:26px;font-weight:800;color:var(--p1);letter-spacing:-1px;}
+.acc-list-item{
+  background:var(--card);border-radius:var(--rm);
+  padding:14px 16px;display:flex;align-items:center;gap:14px;
+  margin:0 16px 10px;box-shadow:var(--shadow-sm);border:1px solid var(--border);
+  cursor:pointer;transition:transform .12s;
+}
+.acc-list-item:active{transform:scale(.98);}
+.ali-icon{width:46px;height:46px;border-radius:50%;background:var(--p4);display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;}
+.ali-body{flex:1;}
+.ali-name{font-size:15px;font-weight:700;color:var(--text);}
+.ali-type{font-size:12px;color:var(--sub);margin-top:2px;}
+.ali-right{text-align:right;}
+.ali-bal{font-size:16px;font-weight:800;color:var(--p1);}
+.toggle{width:42px;height:24px;border-radius:50px;background:#E0D8FF;position:relative;cursor:pointer;transition:background .2s;margin-top:6px;margin-left:auto;}
+.toggle.on{background:var(--p1);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.15);}
+.toggle.on::after{transform:translateX(18px);}
+.add-dashed{
+  margin:4px 16px 16px;border:1.5px dashed rgba(108,59,255,.3);
+  border-radius:var(--rm);padding:16px;display:flex;align-items:center;
+  justify-content:center;gap:10px;cursor:pointer;background:var(--p4);
+  transition:background .15s;
+}
+.add-dashed:active{background:rgba(108,59,255,.15);}
+.add-dashed span{font-size:14px;font-weight:700;color:var(--p1);}
+
+/* ─── ADD TRANSACTION FORM ──────────────────────── */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-bottom:18px;}
+.type-opt{
+  background:var(--card);border:1.5px solid var(--border);border-radius:var(--rm);
+  padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;
+  cursor:pointer;transition:all .15s;
+}
+.type-opt.sel{border-color:var(--p1);background:var(--p4);box-shadow:0 4px 14px rgba(108,59,255,.18);}
+.to-icon{font-size:24px;}
+.to-lbl{font-size:12px;font-weight:700;color:var(--sub);}
+.type-opt.sel .to-lbl{color:var(--p1);}
+.form-grp{padding:0 16px;margin-bottom:14px;}
+.form-lbl{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px;}
+.form-inp{
+  width:100%;background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--rm);padding:13px 16px;font-size:15px;
+  font-family:var(--font);color:var(--text);outline:none;
+  transition:border-color .2s,box-shadow .2s;
+  -webkit-appearance:none;
+}
+.form-inp:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(108,59,255,.1);}
+.form-inp.big{font-size:32px;font-weight:800;text-align:center;padding:20px;letter-spacing:-1.5px;font-family:var(--mono);}
+.form-inp.big::placeholder{color:rgba(22,16,58,.2);}
+select.form-inp{
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B6486' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;padding-right:40px;
+}
+.date-time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-bottom:16px;}
+.save-btn{
+  margin:4px 16px 14px;background:linear-gradient(135deg,var(--p1),var(--p2));
+  border-radius:50px;padding:17px;text-align:center;font-size:16px;
+  font-weight:800;color:#fff;cursor:pointer;
+  box-shadow:0 8px 24px rgba(108,59,255,.35);
+  transition:transform .15s,box-shadow .15s;letter-spacing:-.2px;
+}
+.save-btn:active{transform:scale(.97);box-shadow:0 4px 14px rgba(108,59,255,.25);}
+.cancel-lnk{text-align:center;padding:4px 0 20px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;}
+
+/* ─── TABS ──────────────────────────────────────── */
+.tab-row{display:flex;gap:6px;padding:6px 16px 14px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.tab-row::-webkit-scrollbar{display:none;}
+.tab{
+  font-size:13px;font-weight:700;color:var(--sub);
+  padding:8px 16px;border-radius:50px;cursor:pointer;
+  white-space:nowrap;transition:all .15s;border:1.5px solid transparent;flex-shrink:0;
+}
+.tab:hover{background:var(--p4);color:var(--p1);}
+.tab.active{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;box-shadow:0 4px 14px rgba(108,59,255,.3);}
+
+/* ─── MINI SUMMARY ROW ──────────────────────────── */
+.mini-sum{display:flex;gap:8px;padding:0 16px 14px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.mini-sum::-webkit-scrollbar{display:none;}
+.ms-tag{
+  background:var(--card);border-radius:50px;padding:8px 14px;
+  font-size:12px;font-weight:700;color:var(--text);
+  box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px;
+  white-space:nowrap;flex-shrink:0;border:1px solid var(--border);
+}
+.ms-tag .ml{color:var(--sub);font-weight:600;}
+.ms-tag.total{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border:none;}
+.ms-tag.total .ml{color:rgba(255,255,255,.75);}
+
+/* ─── FAB ────────────────────────────────────────── */
+.fab{
+  position:sticky;bottom:14px;margin:4px 16px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  border-radius:50px;padding:15px 20px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:15px;font-weight:800;color:#fff;cursor:pointer;
+  box-shadow:0 8px 28px rgba(108,59,255,.38);z-index:5;
+  transition:transform .15s,box-shadow .15s;
+}
+.fab:active{transform:scale(.97);box-shadow:0 4px 14px rgba(108,59,255,.25);}
+.fab2{
+  position:sticky;bottom:76px;margin:0 16px 10px;
+  background:var(--card);border-radius:50px;padding:14px 20px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:14px;font-weight:700;color:var(--p1);cursor:pointer;
+  box-shadow:var(--shadow-md);border:1.5px solid rgba(108,59,255,.25);
+  transition:transform .15s;
+}
+.fab2:active{transform:scale(.97);}
+
+/* ─── TOAST ─────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#16103A;color:#fff;border-radius:50px;padding:12px 24px;
+  font-size:14px;font-weight:700;z-index:1000;
+  opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ─── EMPTY / MISC ──────────────────────────────── */
+.empty{text-align:center;padding:40px 20px;color:var(--hint);}
+.empty-ico{font-size:40px;margin-bottom:12px;}
+.empty-txt{font-size:14px;font-weight:600;}
+.badge{
+  display:inline-block;border-radius:50px;padding:3px 10px;
+  font-size:11px;font-weight:700;
+}
+.badge.def{background:var(--p4);color:var(--p1);}
+
+/* ─── SEARCH BAR ────────────────────────────────── */
+.search-bar{
+  margin:0 16px 14px;background:var(--card);border:1.5px solid var(--border);
+  border-radius:50px;padding:11px 16px;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow-sm);
+}
+.search-bar input{flex:1;border:none;outline:none;font-size:14px;font-family:var(--font);background:transparent;color:var(--text);}
+.search-bar input::placeholder{color:var(--hint);}
+
+/* ─── SCROLLBAR BOTTOM PADDING ──────────────────── */
+.pb{height:20px;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 1 — DASHBOARD
+  ═══════════════════════════════════════════════ -->
+  <div class="screen active" id="s1">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn">☰</div>
+        <span class="tb-title">RentLedger</span>
+      </div>
+      <div class="tb-right">
+        <div class="icon-btn" onclick="go('s6')">🔍</div>
+        <div class="icon-btn">🖨️</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-label">Today's Summary — Mar 17</div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hs-lbl">Opening</div>
+            <div class="hs-val">₹5,500</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hs-lbl">Money In</div>
+            <div class="hs-val gin">▲ ₹3,000</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hs-lbl">Money Out</div>
+            <div class="hs-val gout">▼ ₹1,200</div>
+          </div>
+        </div>
+        <div class="hero-footer">
+          <div>
+            <div class="hf-label">Closing Balance</div>
+            <div class="hf-badge">Net +₹1,800 today</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="hf-sub">Available</div>
+            <div class="hf-amt">₹7,300</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accounts -->
+      <div class="sec-hdr">
+        <span class="sec-title">Accounts</span>
+        <span class="sec-link" onclick="go('s4')">Manage →</span>
+      </div>
+      <div class="h-scroll">
+        <div class="acc-card active" onclick="go('s4')">
+          <span class="acc-icon">💵</span>
+          <div class="acc-name">Cash</div>
+          <div class="acc-bal">₹2,300</div>
+        </div>
+        <div class="acc-card" onclick="go('s4')">
+          <span class="acc-icon">📱</span>
+          <div class="acc-name">UPI</div>
+          <div class="acc-bal">₹3,000</div>
+        </div>
+        <div class="acc-card" onclick="go('s4')">
+          <span class="acc-icon">🏦</span>
+          <div class="acc-name">HDFC Bank</div>
+          <div class="acc-bal">₹10,000</div>
+        </div>
+        <div class="acc-card" onclick="go('s4')">
+          <span class="acc-icon">🏛️</span>
+          <div class="acc-name">ICICI Bank</div>
+          <div class="acc-bal">₹5,000</div>
+        </div>
+        <div class="acc-card acc-add" onclick="go('s4')">
+          <span class="acc-icon">➕</span>
+          <div class="acc-name">Add New</div>
+          <div class="acc-bal">Account</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="sec-hdr"><span class="sec-title">Quick Actions</span></div>
+      <div class="pill-row">
+        <div class="pill solid" onclick="go('s5','payment')">+ Payment</div>
+        <div class="pill" onclick="go('s5','expense')">+ Expense</div>
+        <div class="pill" onclick="go('s3')">+ Investment</div>
+        <div class="pill" onclick="go('s5','withdrawal')">↑ Withdraw</div>
+      </div>
+
+      <!-- Transactions -->
+      <div class="sec-hdr">
+        <span class="sec-title">Timeline</span>
+        <span class="sec-link" onclick="go('s6')">See All →</span>
+      </div>
+
+      <div class="date-group">
+        <div class="date-tag">March 17</div>
+        <div class="tx" onclick="go('s2')">
+          <div class="tx-ico ico-in">📱</div>
+          <div class="tx-body">
+            <div class="tx-title">Booking Payment</div>
+            <div class="tx-sub">Rijas · UPI</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹2,000</div>
+            <div class="tx-time">03:00 PM</div>
+          </div>
+        </div>
+        <div class="tx" onclick="go('s2')">
+          <div class="tx-ico ico-inv">💼</div>
+          <div class="tx-body">
+            <div class="tx-title">Owner Investment</div>
+            <div class="tx-sub">Capital · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹1,000</div>
+            <div class="tx-time">11:00 AM</div>
+          </div>
+        </div>
+        <div class="tx" onclick="go('s2')">
+          <div class="tx-ico ico-out">⛽</div>
+          <div class="tx-body">
+            <div class="tx-title">Expense — Fuel</div>
+            <div class="tx-sub">Vehicle · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹500</div>
+            <div class="tx-time">01:30 PM</div>
+          </div>
+        </div>
+        <div class="tx" onclick="go('s2')">
+          <div class="tx-ico ico-out">↩️</div>
+          <div class="tx-body">
+            <div class="tx-title">Deposit Refund</div>
+            <div class="tx-sub">Customer · UPI</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹700</div>
+            <div class="tx-time">05:00 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="date-group">
+        <div class="date-tag">March 16</div>
+        <div class="tx">
+          <div class="tx-ico ico-in">💵</div>
+          <div class="tx-body">
+            <div class="tx-title">Booking Payment</div>
+            <div class="tx-sub">Arjun · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹3,500</div>
+            <div class="tx-time">10:00 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">🔧</div>
+          <div class="tx-body">
+            <div class="tx-title">Maintenance</div>
+            <div class="tx-sub">Vehicle · Bank</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹1,200</div>
+            <div class="tx-time">02:00 PM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-in">📱</div>
+          <div class="tx-body">
+            <div class="tx-title">Booking — Fatima</div>
+            <div class="tx-sub">UPI</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹2,000</div>
+            <div class="tx-time">04:30 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="date-group">
+        <div class="date-tag">March 15</div>
+        <div class="tx">
+          <div class="tx-ico ico-inv">💰</div>
+          <div class="tx-body">
+            <div class="tx-title">Owner Investment</div>
+            <div class="tx-sub">Capital · Bank</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹5,000</div>
+            <div class="tx-time">09:00 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">📤</div>
+          <div class="tx-body">
+            <div class="tx-title">Withdrawal</div>
+            <div class="tx-sub">Owner · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹2,000</div>
+            <div class="tx-time">06:00 PM</div>
+          </div>
+        </div>
+      </div>
+      <div class="pb"></div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="go('s1')">
+        <span class="nav-ico">🏠</span>
+        <span class="nav-lbl">HOME</span>
+      </div>
+      <div class="nav-item" onclick="go('s6')">
+        <span class="nav-ico">📋</span>
+        <span class="nav-lbl">LEDGER</span>
+      </div>
+      <div class="nav-center" onclick="go('s5')">＋</div>
+      <div class="nav-item" onclick="go('s3')">
+        <span class="nav-ico">💰</span>
+        <span class="nav-lbl">CAPITAL</span>
+      </div>
+      <div class="nav-item" onclick="go('s4')">
+        <span class="nav-ico">🏦</span>
+        <span class="nav-lbl">ACCOUNTS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 2 — DAY DETAILS
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="s2">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn back-icon" onclick="back('s1')">←</div>
+        <span class="tb-title">March 17</span>
+      </div>
+      <div class="tb-right">
+        <div class="icon-btn">🖨️</div>
+        <div class="icon-btn">⋯</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <!-- Day Stats Grid -->
+      <div class="day-grid">
+        <div class="day-stat">
+          <div class="ds-lbl">Opening</div>
+          <div class="ds-val">₹5,500</div>
+        </div>
+        <div class="day-stat">
+          <div class="ds-lbl">Inflow</div>
+          <div class="ds-val in">+₹3,000</div>
+        </div>
+        <div class="day-stat">
+          <div class="ds-lbl">Outflow</div>
+          <div class="ds-val out">-₹1,200</div>
+        </div>
+        <div class="day-stat">
+          <div class="ds-lbl">Net Change</div>
+          <div class="ds-val in">+₹1,800</div>
+        </div>
+        <div class="day-stat full">
+          <div class="ds-lbl">Closing Balance</div>
+          <div class="ds-val close">₹7,300</div>
+        </div>
+      </div>
+
+      <div class="sec-hdr"><span class="sec-title">All Transactions</span></div>
+      <div class="date-group">
+        <div class="tx">
+          <div class="tx-ico ico-in">📱</div>
+          <div class="tx-body">
+            <div class="tx-title">Booking Payment — Rijas</div>
+            <div class="tx-sub">UPI · Booking #BK-1042</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹2,000</div>
+            <div class="tx-time">03:00 PM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-inv">💼</div>
+          <div class="tx-body">
+            <div class="tx-title">Owner Investment</div>
+            <div class="tx-sub">Cash · Capital</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹1,000</div>
+            <div class="tx-time">11:00 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-in">💵</div>
+          <div class="tx-body">
+            <div class="tx-title">Booking — Sayed</div>
+            <div class="tx-sub">Cash · Booking #BK-1041</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹1,500</div>
+            <div class="tx-time">09:00 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">⛽</div>
+          <div class="tx-body">
+            <div class="tx-title">Expense — Fuel</div>
+            <div class="tx-sub">Cash · Vehicle</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹500</div>
+            <div class="tx-time">01:30 PM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">↩️</div>
+          <div class="tx-body">
+            <div class="tx-title">Deposit Refund</div>
+            <div class="tx-sub">UPI · Customer Refund</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹700</div>
+            <div class="tx-time">05:00 PM</div>
+          </div>
+        </div>
+      </div>
+      <div class="pb"></div>
+    </div>
+
+    <div class="close-bar">
+      <div>
+        <div class="cb-label">Closing Balance</div>
+        <div class="cb-val">₹7,300</div>
+      </div>
+      <div class="cb-btn" onclick="go('s5')">+ Add Entry</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 3 — OWNER CAPITAL
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="s3">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn back-icon" onclick="back('s1')">←</div>
+        <span class="tb-title">Owner Capital</span>
+      </div>
+      <div class="tb-right">
+        <div class="icon-btn">📊</div>
+        <div class="icon-btn">🖨️</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="cap-hero">
+        <div class="hero-label">Capital Overview</div>
+        <div class="cap-grid">
+          <div class="cap-stat">
+            <div class="cs-l">Total Invested</div>
+            <div class="cs-v">₹50,000</div>
+          </div>
+          <div class="cap-stat">
+            <div class="cs-l">Withdrawn</div>
+            <div class="cs-v wd">₹10,000</div>
+          </div>
+        </div>
+        <div class="cap-net">
+          <div>
+            <div class="cn-lbl">Net Capital</div>
+            <div class="cn-badge">Active Investment</div>
+          </div>
+          <div class="cn-val">₹40,000</div>
+        </div>
+      </div>
+
+      <div class="sec-hdr"><span class="sec-title">Investment History</span></div>
+      <div class="date-group">
+        <div class="tx">
+          <div class="tx-ico ico-inv">💰</div>
+          <div class="tx-body">
+            <div class="tx-title">Capital Invested</div>
+            <div class="tx-sub">Mar 17 · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹10,000</div>
+            <div class="tx-time">10:00 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">📤</div>
+          <div class="tx-body">
+            <div class="tx-title">Withdrawal</div>
+            <div class="tx-sub">Mar 15 · Bank Transfer</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹2,000</div>
+            <div class="tx-time">06:00 PM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-inv">💰</div>
+          <div class="tx-body">
+            <div class="tx-title">Capital Invested</div>
+            <div class="tx-sub">Mar 10 · UPI</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹5,000</div>
+            <div class="tx-time">09:30 AM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-out">📤</div>
+          <div class="tx-body">
+            <div class="tx-title">Withdrawal</div>
+            <div class="tx-sub">Mar 05 · Cash</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt out">-₹8,000</div>
+            <div class="tx-time">05:00 PM</div>
+          </div>
+        </div>
+        <div class="tx">
+          <div class="tx-ico ico-inv">💰</div>
+          <div class="tx-body">
+            <div class="tx-title">Initial Investment</div>
+            <div class="tx-sub">Mar 01 · Bank Transfer</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt in">+₹35,000</div>
+            <div class="tx-time">11:00 AM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fab2" onclick="go('s5','withdrawal')">↑ Withdraw Capital</div>
+      <div class="fab" onclick="go('s5','investment')">＋ Add Investment</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 4 — ACCOUNTS
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="s4">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn back-icon" onclick="back('s1')">←</div>
+        <span class="tb-title">Accounts</span>
+      </div>
+      <div class="tb-right">
+        <div style="background:linear-gradient(135deg,var(--p1),var(--p2));border-radius:50px;padding:9px 16px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(108,59,255,.3);" onclick="showToast('New account form coming soon')">+ Add</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="total-strip">
+        <div>
+          <div class="ts-l">Total Balance</div>
+          <div class="ts-v">₹20,300</div>
+        </div>
+        <span style="font-size:36px;">💼</span>
+      </div>
+
+      <div class="sec-hdr"><span class="sec-title">My Accounts</span></div>
+
+      <div class="acc-list-item">
+        <div class="ali-icon">💵</div>
+        <div class="ali-body">
+          <div class="ali-name">Cash Account <span class="badge def">Default</span></div>
+          <div class="ali-type">Physical Cash</div>
+        </div>
+        <div class="ali-right">
+          <div class="ali-bal">₹2,300</div>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="acc-list-item">
+        <div class="ali-icon">📱</div>
+        <div class="ali-body">
+          <div class="ali-name">UPI Account</div>
+          <div class="ali-type">Digital Wallet · GPay / PhonePe</div>
+        </div>
+        <div class="ali-right">
+          <div class="ali-bal">₹3,000</div>
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="acc-list-item">
+        <div class="ali-icon">🏦</div>
+        <div class="ali-body">
+          <div class="ali-name">HDFC Bank</div>
+          <div class="ali-type">Savings Account · ****4521</div>
+        </div>
+        <div class="ali-right">
+          <div class="ali-bal">₹10,000</div>
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="acc-list-item">
+        <div class="ali-icon">🏛️</div>
+        <div class="ali-body">
+          <div class="ali-name">ICICI Bank</div>
+          <div class="ali-type">Current Account · ****8843</div>
+        </div>
+        <div class="ali-right">
+          <div class="ali-bal">₹5,000</div>
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="add-dashed" onclick="showToast('Account creation coming soon')">
+        <span style="font-size:22px;">➕</span>
+        <span>Add New Account</span>
+      </div>
+      <div class="pb"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 5 — ADD TRANSACTION
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="s5">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn back-icon" onclick="back('s1')">←</div>
+        <span class="tb-title">Add Transaction</span>
+      </div>
+      <div class="tb-right"></div>
+    </div>
+
+    <div class="scroll">
+      <!-- Type Selector -->
+      <div style="padding:6px 16px 12px;">
+        <div style="font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;">Transaction Type</div>
+        <div class="type-grid">
+          <div class="type-opt sel" id="tp-payment" onclick="selType('payment')">
+            <span class="to-icon">📱</span>
+            <span class="to-lbl">Payment</span>
+          </div>
+          <div class="type-opt" id="tp-expense" onclick="selType('expense')">
+            <span class="to-icon">🛒</span>
+            <span class="to-lbl">Expense</span>
+          </div>
+          <div class="type-opt" id="tp-investment" onclick="selType('investment')">
+            <span class="to-icon">💰</span>
+            <span class="to-lbl">Investment</span>
+          </div>
+          <div class="type-opt" id="tp-withdrawal" onclick="selType('withdrawal')">
+            <span class="to-icon">📤</span>
+            <span class="to-lbl">Withdrawal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Amount -->
+      <div class="form-grp">
+        <div class="form-lbl">Amount (₹)</div>
+        <input class="form-inp big" id="amtInp" type="number" placeholder="0.00" inputmode="decimal">
+      </div>
+
+      <!-- Account -->
+      <div class="form-grp">
+        <div class="form-lbl">Account</div>
+        <select class="form-inp">
+          <option>💵  Cash Account</option>
+          <option>📱  UPI Account</option>
+          <option>🏦  HDFC Bank</option>
+          <option>🏛️  ICICI Bank</option>
+        </select>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-grp">
+        <div class="form-lbl">Notes / Description</div>
+        <textarea class="form-inp" id="notesInp" rows="3" placeholder="e.g. Booking payment from Rijas, vehicle #KL-01..." style="resize:none;line-height:1.6;"></textarea>
+      </div>
+
+      <!-- Date & Time -->
+      <div class="date-time-row">
+        <div>
+          <div class="form-lbl" style="padding:0 0 7px;">Date</div>
+          <input class="form-inp" type="date" id="dateInp">
+        </div>
+        <div>
+          <div class="form-lbl" style="padding:0 0 7px;">Time</div>
+          <input class="form-inp" type="time" id="timeInp">
+        </div>
+      </div>
+
+      <!-- Save -->
+      <div class="save-btn" onclick="saveTransaction()">Save Transaction</div>
+      <div class="cancel-lnk" onclick="back('s1')">Cancel</div>
+      <div class="pb"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 6 — FILTERED LEDGER
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="s6">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="icon-btn back-icon" onclick="back('s1')">←</div>
+        <span class="tb-title">Ledger</span>
+      </div>
+      <div class="tb-right">
+        <div class="icon-btn">🔍</div>
+        <div class="icon-btn">🖨️</div>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <span style="font-size:16px;">🔍</span>
+      <input type="text" placeholder="Search transactions..." oninput="filterSearch(this.value)">
+    </div>
+
+    <div class="tab-row">
+      <div class="tab" onclick="setTab(this,'all')">All</div>
+      <div class="tab active" onclick="setTab(this,'bookings')">Bookings</div>
+      <div class="tab" onclick="setTab(this,'payments')">Payments</div>
+      <div class="tab" onclick="setTab(this,'expenses')">Expenses</div>
+      <div class="tab" onclick="setTab(this,'deposits')">Deposits</div>
+    </div>
+
+    <div class="mini-sum">
+      <div class="ms-tag"><span class="ml">UPI</span> ₹5,000</div>
+      <div class="ms-tag"><span class="ml">Cash</span> ₹7,000</div>
+      <div class="ms-tag"><span class="ml">Bank</span> ₹3,500</div>
+      <div class="ms-tag total"><span class="ml">Total</span> ₹15,500</div>
+    </div>
+
+    <div class="scroll" id="ledgerScroll">
+      <div id="ledgerContent">
+        <div class="date-group">
+          <div class="date-tag">March 17</div>
+          <div class="tx" data-cat="bookings">
+            <div class="tx-ico ico-in">📱</div>
+            <div class="tx-body">
+              <div class="tx-title">Booking — Rijas</div>
+              <div class="tx-sub">UPI · Booking #BK-1042</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹2,000</div>
+              <div class="tx-time">03:00 PM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="bookings">
+            <div class="tx-ico ico-in">💵</div>
+            <div class="tx-body">
+              <div class="tx-title">Booking — Sayed</div>
+              <div class="tx-sub">Cash · Booking #BK-1041</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹1,500</div>
+              <div class="tx-time">09:00 AM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="expenses">
+            <div class="tx-ico ico-out">⛽</div>
+            <div class="tx-body">
+              <div class="tx-title">Fuel Expense</div>
+              <div class="tx-sub">Cash · Vehicle</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt out">-₹500</div>
+              <div class="tx-time">01:30 PM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="deposits">
+            <div class="tx-ico ico-out">↩️</div>
+            <div class="tx-body">
+              <div class="tx-title">Deposit Refund</div>
+              <div class="tx-sub">UPI · Customer</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt out">-₹700</div>
+              <div class="tx-time">05:00 PM</div>
+            </div>
+          </div>
+        </div>
+        <div class="date-group">
+          <div class="date-tag">March 16</div>
+          <div class="tx" data-cat="bookings">
+            <div class="tx-ico ico-in">💵</div>
+            <div class="tx-body">
+              <div class="tx-title">Booking — Arjun</div>
+              <div class="tx-sub">Cash · Booking #BK-1040</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹3,500</div>
+              <div class="tx-time">10:00 AM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="expenses">
+            <div class="tx-ico ico-out">🔧</div>
+            <div class="tx-body">
+              <div class="tx-title">Maintenance</div>
+              <div class="tx-sub">Bank · Vehicle</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt out">-₹1,200</div>
+              <div class="tx-time">02:00 PM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="bookings payments">
+            <div class="tx-ico ico-in">📱</div>
+            <div class="tx-body">
+              <div class="tx-title">Booking — Fatima</div>
+              <div class="tx-sub">UPI · Booking #BK-1039</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹2,000</div>
+              <div class="tx-time">04:30 PM</div>
+            </div>
+          </div>
+        </div>
+        <div class="date-group">
+          <div class="date-tag">March 15</div>
+          <div class="tx" data-cat="payments">
+            <div class="tx-ico ico-inv">💰</div>
+            <div class="tx-body">
+              <div class="tx-title">Owner Investment</div>
+              <div class="tx-sub">Bank · Capital</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹5,000</div>
+              <div class="tx-time">09:00 AM</div>
+            </div>
+          </div>
+          <div class="tx" data-cat="deposits">
+            <div class="tx-ico ico-in">💵</div>
+            <div class="tx-body">
+              <div class="tx-title">Security Deposit</div>
+              <div class="tx-sub">Cash · Customer</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt in">+₹3,000</div>
+              <div class="tx-time">11:00 AM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pb"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="go('s1')">
+        <span class="nav-ico">🏠</span>
+        <span class="nav-lbl">HOME</span>
+      </div>
+      <div class="nav-item active" onclick="go('s6')">
+        <span class="nav-ico">📋</span>
+        <span class="nav-lbl">LEDGER</span>
+      </div>
+      <div class="nav-center" onclick="go('s5')">＋</div>
+      <div class="nav-item" onclick="go('s3')">
+        <span class="nav-ico">💰</span>
+        <span class="nav-lbl">CAPITAL</span>
+      </div>
+      <div class="nav-item" onclick="go('s4')">
+        <span class="nav-ico">🏦</span>
+        <span class="nav-lbl">ACCOUNTS</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── NAVIGATION ──────────────────────────────────
+let history = ['s1'];
+
+function go(id, type) {
+  const cur = document.querySelector('.screen.active');
+  cur.classList.remove('active', 'back');
+  const next = document.getElementById(id);
+  next.classList.remove('back');
+  next.classList.add('active');
+  history.push(id);
+
+  // Set today's date/time on form
+  if (id === 's5') {
+    const now = new Date();
+    document.getElementById('dateInp').value = now.toISOString().split('T')[0];
+    document.getElementById('timeInp').value = now.toTimeString().slice(0,5);
+    if (type) selType(type);
+  }
+
+  // Scroll to top
+  const scroll = next.querySelector('.scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+function back(fallback) {
+  history.pop();
+  const prev = history[history.length - 1] || fallback;
+  const cur = document.querySelector('.screen.active');
+  cur.classList.remove('active');
+  const target = document.getElementById(prev);
+  target.classList.add('active', 'back');
+  setTimeout(() => target.classList.remove('back'), 300);
+}
+
+// ─── TYPE SELECTOR ───────────────────────────────
+function selType(type) {
+  ['payment','expense','investment','withdrawal'].forEach(t => {
+    document.getElementById('tp-' + t).classList.remove('sel');
+  });
+  const el = document.getElementById('tp-' + type);
+  if (el) el.classList.add('sel');
+}
+
+// ─── TAB FILTER ──────────────────────────────────
+let activeTab = 'bookings';
+
+function setTab(el, cat) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  activeTab = cat;
+  filterTx(cat);
+}
+
+function filterTx(cat) {
+  const all = document.querySelectorAll('#ledgerContent .tx');
+  all.forEach(tx => {
+    if (cat === 'all') {
+      tx.style.display = 'flex';
+    } else {
+      const txCat = tx.getAttribute('data-cat') || '';
+      tx.style.display = txCat.includes(cat) ? 'flex' : 'none';
+    }
+  });
+  // Hide empty date groups
+  document.querySelectorAll('#ledgerContent .date-group').forEach(dg => {
+    const visible = [...dg.querySelectorAll('.tx')].some(tx => tx.style.display !== 'none');
+    dg.style.display = visible ? 'block' : 'none';
+  });
+}
+
+function filterSearch(val) {
+  val = val.toLowerCase();
+  const all = document.querySelectorAll('#ledgerContent .tx');
+  all.forEach(tx => {
+    const text = tx.textContent.toLowerCase();
+    tx.style.display = text.includes(val) ? 'flex' : 'none';
+  });
+}
+
+// ─── SAVE TRANSACTION ────────────────────────────
+function saveTransaction() {
+  const amt = document.getElementById('amtInp').value;
+  if (!amt || amt <= 0) {
+    showToast('Please enter a valid amount');
+    return;
+  }
+  const btn = document.querySelector('.save-btn');
+  btn.textContent = '✓ Saved Successfully!';
+  btn.style.background = 'linear-gradient(135deg,#00B96A,#0E9E5D)';
+  showToast('Transaction saved ✓');
+  setTimeout(() => {
+    btn.textContent = 'Save Transaction';
+    btn.style.background = 'linear-gradient(135deg,var(--p1),var(--p2))';
+    document.getElementById('amtInp').value = '';
+    document.getElementById('notesInp').value = '';
+    back('s1');
+  }, 1400);
+}
+
+// ─── TOAST ───────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ─── INIT ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const now = new Date();
+  document.getElementById('dateInp').value = now.toISOString().split('T')[0];
+  document.getElementById('timeInp').value = now.toTimeString().slice(0,5);
+  // Init ledger with active tab
+  filterTx('bookings');
+});
+
+// Prevent pinch zoom
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive:false});
+</script>
+</body>
+</html>
